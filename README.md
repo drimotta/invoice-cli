@@ -20,7 +20,9 @@ libinvoice's params (see `cmd/invoice/testdata/params.json`), plus:
   When it is left out, `CURRENCY_SYMBOL`, `CURRENCY_GROUPER`,
   `CURRENCY_GROUP_SIZE`, `CURRENCY_DECIMAL_SEPARATOR` and
   `CURRENCY_DECIMAL_SIZE` are read from the environment, then from `./.env`;
-  with none of them, it is USD.
+  with none of them, it is USD. The grouper and the decimal separator are one
+  character each. Amounts are written as invoice-cli.md says: the symbol, then
+  the grouped amount (`BRL12.345,67`, `USD12,345.67`, `JPY12345`).
 
 Unknown fields are refused, so a typo never goes unnoticed.
 

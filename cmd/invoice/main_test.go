@@ -73,7 +73,7 @@ func TestStdinToStdout(t *testing.T) {
 		t.Fatalf("code %d, stderr %q", r.code, r.stderr)
 	}
 	text := pdfText(t, []byte(r.stdout))
-	if !strings.Contains(text, "FATURA") || !strings.Contains(text, "R$ 18.000,00") {
+	if !strings.Contains(text, "FATURA") || !strings.Contains(text, "BRL18.000,00") {
 		t.Errorf("language or currency not applied:\n%s", text)
 	}
 }
@@ -151,7 +151,7 @@ func TestCurrencyFromTheEnvFileWhenTheParamsHaveNone(t *testing.T) {
 
 func TestDollarsWithoutAnyCurrency(t *testing.T) {
 	r := call(t, t.TempDir(), withField(t, "currency", nil), nil)
-	if text := pdfText(t, []byte(r.stdout)); !strings.Contains(text, "$18,000.00") {
+	if text := pdfText(t, []byte(r.stdout)); !strings.Contains(text, "USD18,000.00") {
 		t.Errorf("not USD:\n%s", text)
 	}
 }
@@ -225,5 +225,18 @@ func TestLanguagesAreListed(t *testing.T) {
 	r := call(t, t.TempDir(), "", nil, "-languages")
 	if r.code != 0 || r.stdout != "en-US\nes-LA\npt-BR\n" {
 		t.Errorf("code %d, %q", r.code, r.stdout)
+	}
+}
+
+// invoice-cli.md makes the grouper and the decimal separator one character.
+func TestGrouperAndDecimalSeparatorAreOneCharacter(t *testing.T) {
+	cur := map[string]any{"symbol": "USD", "grouper": ",,", "group_size": 3, "decimal_separator": ".", "decimal_size": 2}
+	r := call(t, t.TempDir(), withField(t, "currency", cur), nil)
+	if r.code != 2 || !strings.Contains(r.stderr, "grouper") {
+		t.Errorf("code %d, stderr %q", r.code, r.stderr)
+	}
+	r = call(t, t.TempDir(), withField(t, "currency", nil), map[string]string{"CURRENCY_SYMBOL": "BRL", "CURRENCY_DECIMAL_SEPARATOR": ",,"})
+	if r.code != 2 || !strings.Contains(r.stderr, "CURRENCY_DECIMAL_SEPARATOR") {
+		t.Errorf("code %d, stderr %q", r.code, r.stderr)
 	}
 }

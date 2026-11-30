@@ -28,6 +28,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	invoice "software.drimotta.dev/libinvoice"
 )
@@ -170,7 +171,8 @@ func currency(raw json.RawMessage, getenv func(string) string, dir string) (invo
 		if err := d.Decode(&c); err != nil {
 			return c, usageError{fmt.Errorf("currency: %w", err)}
 		}
-		return c, nil
+		return c, oneCharacter(map[string]string{"currency.grouper": c.Grouper,
+			"currency.decimal_separator": c.DecimalSeparator})
 	}
 	env, err := dotenv(filepath.Join(dir, ".env"))
 	if err != nil {
@@ -203,6 +205,10 @@ func currency(raw json.RawMessage, getenv func(string) string, dir string) (invo
 	if err != nil {
 		return invoice.Currency{}, err
 	}
+	if err := oneCharacter(map[string]string{"CURRENCY_GROUPER": get("CURRENCY_GROUPER"),
+		"CURRENCY_DECIMAL_SEPARATOR": get("CURRENCY_DECIMAL_SEPARATOR")}); err != nil {
+		return invoice.Currency{}, err
+	}
 	return invoice.Currency{
 		Symbol:           get("CURRENCY_SYMBOL"),
 		Grouper:          get("CURRENCY_GROUPER"),
@@ -210,6 +216,22 @@ func currency(raw json.RawMessage, getenv func(string) string, dir string) (invo
 		DecimalSeparator: get("CURRENCY_DECIMAL_SEPARATOR"),
 		DecimalSize:      decimalSize,
 	}, nil
+}
+
+// oneCharacter checks that each value is at most one character, as
+// invoice-cli.md has the grouper and the decimal separator.
+func oneCharacter(values map[string]string) error {
+	names := make([]string, 0, len(values))
+	for name := range values {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		if utf8.RuneCountInString(values[name]) > 1 {
+			return usageError{fmt.Errorf("%s must be one character, got %q", name, values[name])}
+		}
+	}
+	return nil
 }
 
 // dotenv reads KEY=value lines; values may be quoted. A missing file is
